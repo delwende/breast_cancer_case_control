@@ -84,26 +84,33 @@ def save_image(arr: np.ndarray, path: str | Path) -> None:
         tifffile.imwrite(str(path), arr)
         return
     if arr.dtype not in (np.uint8, np.uint16):
-        a = arr.astype(np.float64)
+        # e.g. 32-bit float or int: PNG holds at most 16 bits, so scale to uint16
+        a = np.nan_to_num(arr.astype(np.float64))
         lo, hi = a.min(), a.max()
         arr = ((a - lo) / (hi - lo) * 65535 if hi > lo else np.zeros_like(a)).astype(np.uint16)
     Image.fromarray(np.ascontiguousarray(arr)).save(path)
 
 
 def load_gray(path: str | Path) -> np.ndarray:
-    """Load an image (8 or 16 bit, PNG or TIFF) as a float32 array in [0, 1], 2D.
+    """Load an image (8, 16 or 32 bit int or float; PNG or TIFF) as a float32 array in [0, 1], 2D.
 
-    Each image is min-max scaled on its own, so 8 bit PNG and 16 bit TIFF end up
+    Each image is min-max scaled on its own, so 8, 16 and 32 bit images end up
     on the same scale.
     """
     arr = read_raw(path)
-    arr = arr.astype(np.float32)
+    # float64 first so 32-bit integers keep their precision; NaN/inf (possible in
+    # 32-bit float TIFFs) are replaced by the lowest finite value.
+    arr = arr.astype(np.float64)
+    finite = np.isfinite(arr)
+    if not finite.all():
+        fill = arr[finite].min() if finite.any() else 0.0
+        arr = np.where(finite, arr, fill)
     lo, hi = float(arr.min()), float(arr.max())
     if hi > lo:
         arr = (arr - lo) / (hi - lo)
     else:
         arr = np.zeros_like(arr)
-    return arr
+    return arr.astype(np.float32)
 
 
 def breast_side(arr: np.ndarray, background_thresh: float = 0.1) -> tuple[str, float]:
