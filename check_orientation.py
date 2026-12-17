@@ -27,9 +27,8 @@ from pathlib import Path
 
 import numpy as np
 import pandas as pd
-from PIL import Image
 
-from common import breast_side, load_gray
+from common import breast_side, load_gray, read_raw, save_image
 
 
 def main(argv=None):
@@ -43,6 +42,8 @@ def main(argv=None):
                     help="confidence below this is flagged for a manual look")
     ap.add_argument("--apply", action="store_true", help="write flipped copies to --out")
     ap.add_argument("--out", type=Path, help="output folder for --apply")
+    ap.add_argument("--save-format", default="tiff", choices=["tiff", "png"],
+                    help="format of the written images (default tiff, bit depth kept)")
     args = ap.parse_args(argv)
 
     man = pd.read_csv(args.manifest)
@@ -85,22 +86,22 @@ def main(argv=None):
         src = Path(r.path)
         sub = args.out / r.group
         sub.mkdir(exist_ok=True)
-        dst = sub / src.name
-        with Image.open(src) as im:
-            if flip[r.sample_id]:
-                im = im.transpose(Image.FLIP_LEFT_RIGHT)
-            im.save(dst)
+        dst = sub / (src.stem + "." + args.save_format)
+        arr = read_raw(src)
+        if flip[r.sample_id]:
+            arr = arr[:, ::-1]
+        save_image(arr, dst)
         d = r._asdict()
         d.pop("Index")
         d["path"] = str(dst)
         d["flipped"] = bool(flip[r.sample_id])
         box = getattr(r, "box_path", "")
         if isinstance(box, str) and box:  # flip the matching box file the same way
-            bdst = sub / Path(box).name
-            with Image.open(box) as bim:
-                if flip[r.sample_id]:
-                    bim = bim.transpose(Image.FLIP_LEFT_RIGHT)
-                bim.save(bdst)
+            bdst = sub / (Path(box).stem + "." + args.save_format)
+            barr = read_raw(box)
+            if flip[r.sample_id]:
+                barr = barr[:, ::-1]
+            save_image(barr, bdst)
             d["box_path"] = str(bdst)
         new_rows.append(d)
     pd.DataFrame(new_rows).to_csv(args.out / "manifest.csv", index=False)

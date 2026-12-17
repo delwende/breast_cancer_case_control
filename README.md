@@ -32,7 +32,7 @@ Options: `--types`, `--views`, `--format png|tiff`, `--with-boxes`, `--require-b
 **check_orientation.py** finds which side the breast sits on in each image (bright
 tissue in the left vs right half), reports it per view, lists images that disagree with
 the rest or that it is unsure about, and with `--apply` mirrors images (and their box
-files) so all breasts face `--target-side`.
+files) so all breasts face `--target-side`, saved as TIFF (default) or PNG with `--save-format png`.
 
 **train.py** for each model x fraction x repeat:
 - picks a random fraction of *patients* (stratified case/control) for training, splits
@@ -63,7 +63,7 @@ Other options: `--models`, `--fractions`, `--img-size 512` (or `H,W`),
 - Train on the `.tiff` images (confirmed); the `.png` files are probably masks.
 - `_box.tiff` files are annotation boxes, not used for training by default.
 - Splits are by patient so LCC and RCC of one person never sit in both train and test.
-- 16-bit TIFFs are read at full depth; images are min-max scaled one by one and resized to 512x512 (aspect ratio not kept).
+- TIFFs are read with tifffile at full bit depth; images are min-max scaled one by one and resized to 512x512 (aspect ratio not kept).
 - "Last layer weights for each sample" is read as the feature vector entering the last
   layer, which is per sample. The layer's own weights are saved separately.
 

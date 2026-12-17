@@ -52,30 +52,51 @@ def parse_filename(name: str) -> dict | None:
     }
 
 
+def read_raw(path: str | Path) -> np.ndarray:
+    """Read an image as a 2D array at its own bit depth (no scaling).
+
+    TIFF files are read with tifffile; other formats with Pillow.
+    """
+    path = Path(path)
+    if path.suffix.lower() in (".tif", ".tiff"):
+        import tifffile
+
+        arr = tifffile.imread(str(path))
+    else:
+        with Image.open(path) as im:
+            if im.mode in ("RGB", "RGBA", "P", "LA", "CMYK"):
+                im = im.convert("L")
+            arr = np.array(im)
+    arr = np.squeeze(arr)
+    if arr.ndim == 3 and arr.shape[-1] in (3, 4):  # colour -> gray
+        arr = arr[..., :3].mean(axis=-1)
+    elif arr.ndim == 3:  # multi-page: take the first page
+        arr = arr[0]
+    return arr
+
+
+def save_image(arr: np.ndarray, path: str | Path) -> None:
+    """Save a 2D array as .tiff (tifffile, dtype kept) or .png (8 or 16 bit)."""
+    path = Path(path)
+    if path.suffix.lower() in (".tif", ".tiff"):
+        import tifffile
+
+        tifffile.imwrite(str(path), arr)
+        return
+    if arr.dtype not in (np.uint8, np.uint16):
+        a = arr.astype(np.float64)
+        lo, hi = a.min(), a.max()
+        arr = ((a - lo) / (hi - lo) * 65535 if hi > lo else np.zeros_like(a)).astype(np.uint16)
+    Image.fromarray(np.ascontiguousarray(arr)).save(path)
+
+
 def load_gray(path: str | Path) -> np.ndarray:
     """Load an image (8 or 16 bit, PNG or TIFF) as a float32 array in [0, 1], 2D.
 
     Each image is min-max scaled on its own, so 8 bit PNG and 16 bit TIFF end up
     on the same scale.
     """
-    path = Path(path)
-    arr = None
-    try:
-        with Image.open(path) as im:
-            if im.mode in ("RGB", "RGBA", "P", "LA", "CMYK"):
-                im = im.convert("L")
-            arr = np.array(im)
-    except Exception:
-        arr = None
-    if arr is None:
-        # Some scientific TIFFs (e.g. float or multi-page) are not read by PIL.
-        import tifffile  # optional dependency
-
-        arr = tifffile.imread(str(path))
-        if arr.ndim == 3 and arr.shape[-1] in (3, 4):
-            arr = arr[..., :3].mean(axis=-1)
-        elif arr.ndim == 3:  # multi-page: take the first page
-            arr = arr[0]
+    arr = read_raw(path)
     arr = arr.astype(np.float32)
     lo, hi = float(arr.min()), float(arr.max())
     if hi > lo:
