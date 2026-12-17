@@ -78,6 +78,8 @@ def main(argv=None):
     ap.add_argument("--with-boxes", action="store_true", help="also copy the matching *_box.tiff files")
     ap.add_argument("--require-both-views", action="store_true",
                     help="drop patients that do not have every view listed in --views")
+    ap.add_argument("--expect", default="",
+                    help="sanity check of selected image counts, e.g. case=426,control=426 (CPR cohort)")
     ap.add_argument("--dry-run", action="store_true", help="only scan and summarize, copy nothing")
     args = ap.parse_args(argv)
 
@@ -112,6 +114,14 @@ def main(argv=None):
     print(f"Selected {len(sel)} images from {sel.patient_id.nunique()} patients "
           f"(types={types}, views={views}, format={args.format}).")
     print(sel.groupby("group").agg(images=("filename", "size"), patients=("patient_id", "nunique")).to_string())
+
+    if args.expect:
+        counts = sel.group.value_counts().to_dict()
+        for item in args.expect.split(","):
+            grp, n = item.split("=")
+            got = counts.get(grp.strip(), 0)
+            flag = "OK" if got == int(n) else "MISMATCH"
+            print(f"Check {grp.strip()}: expected {n} images, found {got}  [{flag}]")
 
     if args.dry_run:
         print("Dry run: nothing copied.")

@@ -7,7 +7,7 @@ pip install -r requirements.txt
 
 # 1. look at what is there, then copy the files you want into a working folder
 python prepare_data.py --src /path/to/raw --dst /path/to/work_cpr --dry-run
-python prepare_data.py --src /path/to/raw --dst /path/to/work_cpr --types CPR --format png --require-both-views
+python prepare_data.py --src /path/to/raw --dst /path/to/work_cpr --types CPR --format png --expect case=426,control=426
 
 # 2. check LCC / RCC orientation, then write flipped copies (all breasts on the left)
 python check_orientation.py --manifest /path/to/work_cpr/manifest.csv
