@@ -13,8 +13,8 @@ Examples
   # only look, copy nothing
   python prepare_data.py --src /path/to/raw --dst /path/to/work --dry-run
 
-  # copy CPR, both views, PNG, without the box files
-  python prepare_data.py --src /path/to/raw --dst /path/to/work_cpr --types CPR --format png
+  # copy CPR, both views, TIFF, without the box files
+  python prepare_data.py --src /path/to/raw --dst /path/to/work_cpr --types CPR --format tiff
 
   # also copy the matching _box files next to the images
   python prepare_data.py --src /path/to/raw --dst /path/to/work_cpr --types CPR --format tiff --with-boxes
@@ -74,7 +74,7 @@ def main(argv=None):
     ap.add_argument("--dst", required=True, type=Path, help="new working folder to create / fill")
     ap.add_argument("--types", default="CPR", help="comma list of image types to keep, e.g. CPR or CPR,VPR (default CPR)")
     ap.add_argument("--views", default="LCC,RCC", help="comma list of views (default LCC,RCC)")
-    ap.add_argument("--format", default="png", choices=["png", "tiff", "jpg"], help="image format to copy (default png)")
+    ap.add_argument("--format", default="tiff", choices=["png", "tiff", "jpg"], help="image format to copy (default tiff; the .png files look like masks)")
     ap.add_argument("--with-boxes", action="store_true", help="also copy the matching *_box.tiff files")
     ap.add_argument("--require-both-views", action="store_true",
                     help="drop patients that do not have every view listed in --views")

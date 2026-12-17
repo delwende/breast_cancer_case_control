@@ -7,7 +7,7 @@ pip install -r requirements.txt
 
 # 1. look at what is there, then copy the files you want into a working folder
 python prepare_data.py --src /path/to/raw --dst /path/to/work_cpr --dry-run
-python prepare_data.py --src /path/to/raw --dst /path/to/work_cpr --types CPR --format png --expect case=426,control=426
+python prepare_data.py --src /path/to/raw --dst /path/to/work_cpr --types CPR --format tiff --expect case=426,control=426
 
 # 2. check LCC / RCC orientation, then write flipped copies (all breasts on the left)
 python check_orientation.py --manifest /path/to/work_cpr/manifest.csv
@@ -60,9 +60,10 @@ Other options: `--models`, `--fractions`, `--img-size 512` (or `H,W`),
 - `C` = case (label 1), `N` = control (label 0).
 - Train on CPR (confirmed). Meaning of DAT, PRO, VPR still open; DAT and PRO only have
   `_box.tiff` in the screenshots.
+- Train on the `.tiff` images (confirmed); the `.png` files are probably masks.
 - `_box.tiff` files are annotation boxes, not used for training by default.
 - Splits are by patient so LCC and RCC of one person never sit in both train and test.
-- Images are min-max scaled one by one and resized to 512x512 (aspect ratio not kept).
+- 16-bit TIFFs are read at full depth; images are min-max scaled one by one and resized to 512x512 (aspect ratio not kept).
 - "Last layer weights for each sample" is read as the feature vector entering the last
   layer, which is per sample. The layer's own weights are saved separately.
 
